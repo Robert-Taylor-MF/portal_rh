@@ -1,0 +1,31 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal RH | Inicialização</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body style="background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);">
+    <div class="setup-container">
+        <div class="setup-title">Bem-vindo ao Portal RH</div>
+        <div class="setup-subtitle">Passo 1 de 3: Configuração da Conta de Administração (Master)</div>
+        
+        <form method="post">
+            {% csrf_token %}
+            <div class="form-group">
+                <label>Email do Administrador</label>
+                <input type="email" name="email" placeholder="admin@empresa.com" required>
+            </div>
+            
+            <div class="form-group">
+                <label>Senha Segura</label>
+                <input type="password" name="password" placeholder="••••••••" required>
+            </div>
+            
+            <button type="submit" class="btn-primary">Criar Conta Master</button>
+        </form>
+    </div>
+</body>
+</html>

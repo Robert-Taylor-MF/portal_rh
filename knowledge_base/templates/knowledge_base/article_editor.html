@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if article %}Editar Artigo{% else %}Novo Artigo{% endif %} | Portal RH{% endblock %}
+
+{% block content %}
+<div style="max-width: 800px; margin: 0 auto; background: var(--surface); padding: 40px; border-radius: var(--radius); border: 1px solid var(--border);">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+        <h2 style="margin: 0;">{% if article %}Editar Artigo (v{{ article.version }}){% else %}Novo Artigo (v0.1){% endif %}</h2>
+    </div>
+    
+    <form method="post" id="articleForm">
+        {% csrf_token %}
+        <div class="form-group">
+            <label>Título do Artigo</label>
+            <input type="text" name="title" value="{{ article.title|default:'' }}" required>
+        </div>
+        
+        <div class="form-group">
+            <label>Visibilidade</label>
+            <select name="visibility" required>
+                <option value="PRIVATE" {% if article.visibility == 'PRIVATE' %}selected{% endif %}>Privado (Apenas minha área, chefia e gerência)</option>
+                <option value="PUBLIC" {% if article.visibility == 'PUBLIC' %}selected{% endif %}>Público (Toda a empresa)</option>
+            </select>
+        </div>
+        
+        <div class="form-group">
+            <label>Conteúdo</label>
+            <!-- O Quill vai usar esta div -->
+            <div id="quill-editor" style="height: 400px; font-family: Inter, sans-serif; font-size: 16px;">{{ article.content|safe }}</div>
+            
+            <!-- Campo oculto que enviará o HTML para o Django -->
+            <input type="hidden" name="content" id="hidden-content">
+        </div>
+        
+        <div style="display: flex; gap: 12px; margin-top: 32px; justify-content: flex-end;">
+            <button type="submit" name="action" value="save_draft" class="btn-primary" style="width: auto; background: var(--surface); color: var(--text-main); border: 1px solid var(--border);">Salvar Rascunho</button>
+            <button type="submit" name="action" value="submit_approval" class="btn-primary" style="width: auto;">Enviar para Aprovação</button>
+        </div>
+    </form>
+</div>
+
+<!-- Theme included stylesheets -->
+<link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
+<!-- Core build with no theme, formatting, non-essential modules -->
+<script src="https://cdn.quilljs.com/1.3.6/quill.js"></script>
+
+<script>
+  var quill = new Quill('#quill-editor', {
+    theme: 'snow',
+    placeholder: 'Escreva o procedimento aqui...',
+    modules: {
+      toolbar: [
+        [{ 'header': [1, 2, 3, false] }],
+        ['bold', 'italic', 'underline', 'strike'],
+        [{ 'color': [] }, { 'background': [] }],
+        [{ 'list': 'ordered'}, { 'list': 'bullet' }],
+        [{ 'align': [] }],
+        ['link', 'image', 'blockquote', 'code-block'],
+        ['clean']
+      ]
+    }
+  });
+
+  // Copia o conteúdo HTML do Quill para o input oculto antes de enviar o form
+  var form = document.getElementById('articleForm');
+  form.onsubmit = function() {
+    var contentInput = document.getElementById('hidden-content');
+    contentInput.value = quill.root.innerHTML;
+  };
+</script>
+{% endblock %}

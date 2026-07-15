@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+
+{% block title %}Delegação de Tarefas | Portal RH{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 32px;">
+    <h2>Tarefas</h2>
+</div>
+
+{% if messages %}
+<div style="margin-bottom: 20px;">
+    {% for message in messages %}
+    <div style="background: #ecfdf5; color: #065f46; padding: 12px; border-radius: 8px; font-size: 14px; border: 1px solid #a7f3d0;">
+        {{ message }}
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<div class="card-notion">
+    <table class="table-notion">
+        <thead>
+            <tr>
+                <th>Título</th>
+                <th>Responsável</th>
+                <th>Prazo</th>
+                <th>Status</th>
+                <th style="width: 150px;">Ação</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for task in tasks %}
+            <tr>
+                <td>
+                    <div style="font-weight: 500; color: var(--text-main);">{{ task.title }}</div>
+                    <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">Atribuída por: {{ task.assigner.get_full_name|default:task.assigner.username }}</div>
+                </td>
+                <td style="color: var(--text-main);">{{ task.assignee.get_full_name|default:task.assignee.username }}</td>
+                <td style="color: var(--text-muted);">{{ task.due_date|date:"d/m/Y H:i" }}</td>
+                <td>
+                    <span style="padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; 
+                        {% if task.status == 'PENDING' %}background: #fef3c7; color: #b45309;
+                        {% elif task.status == 'IN_PROGRESS' %}background: #e0f2fe; color: #0284c7;
+                        {% elif task.status == 'COMPLETED' %}background: #dcfce3; color: #166534;
+                        {% elif task.status == 'OVERDUE' %}background: #fee2e2; color: #b91c1c;{% endif %}">
+                        {{ task.get_status_display }}
+                    </span>
+                </td>
+                <td>
+                    {% if user == task.assignee or user.role == 'MASTER' or user.role == 'TI' %}
+                    <form method="post" action="{% url 'tasks:task_update_status' task.pk %}" style="display: flex; gap: 8px;">
+                        {% csrf_token %}
+                        <select name="status" style="padding: 4px; border-radius: 4px; border: 1px solid var(--border); font-size: 12px;">
+                            {% for key, val in task.Status.choices %}
+                            <option value="{{ key }}" {% if task.status == key %}selected{% endif %}>{{ val }}</option>
+                            {% endfor %}
+                        </select>
+                        <button type="submit" style="background: var(--surface); border: 1px solid var(--border); border-radius: 4px; cursor: pointer; padding: 4px 8px; font-size: 12px; font-weight: 500;">Salvar</button>
+                    </form>
+                    {% else %}
+                    <span style="font-size: 12px; color: var(--text-muted);">Apenas visualização</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="5" style="text-align: center; color: var(--text-muted); padding: 24px;">Nenhuma tarefa encontrada.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% if user.role in 'MASTER TI MANAGER CHIEF' %}
+<!-- Floating Action Button -->
+<a href="{% url 'tasks:task_create' %}" class="fab" title="Delegar Tarefa">
+    <div class="fab-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+    </div>
+    <span class="fab-text">Delegar Tarefa</span>
+</a>
+{% endif %}
+{% endblock %}

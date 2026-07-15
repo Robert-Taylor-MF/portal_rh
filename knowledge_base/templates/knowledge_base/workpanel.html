@@ -1,0 +1,235 @@
+{% extends 'base.html' %}
+
+{% block title %}Painel de Trabalho | Portal RH{% endblock %}
+
+{% block content %}
+<style>
+    /* Tabs Styling */
+    .tabs-header {
+        display: flex;
+        border-bottom: 1px solid var(--border);
+        margin-bottom: 24px;
+        gap: 24px;
+    }
+    .tab-btn {
+        background: none;
+        border: none;
+        padding: 12px 4px;
+        font-size: 15px;
+        font-weight: 500;
+        color: var(--text-muted);
+        cursor: pointer;
+        position: relative;
+    }
+    .tab-btn.active {
+        color: var(--primary);
+    }
+    .tab-btn.active::after {
+        content: '';
+        position: absolute;
+        bottom: -1px;
+        left: 0;
+        right: 0;
+        height: 2px;
+        background: var(--primary);
+    }
+    .tab-btn:hover:not(.active) {
+        color: var(--text-main);
+    }
+    .tab-badge {
+        background: #ef4444;
+        color: white;
+        font-size: 11px;
+        font-weight: 600;
+        padding: 2px 6px;
+        border-radius: 10px;
+        margin-left: 6px;
+        vertical-align: middle;
+    }
+    .tab-content {
+        display: none;
+    }
+    .tab-content.active {
+        display: block;
+        animation: fadeIn 0.3s ease;
+    }
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(5px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    
+    /* Card details / Accordion */
+    details > summary {
+        list-style: none;
+    }
+    details > summary::-webkit-details-marker {
+        display: none;
+    }
+    details > summary::before {
+        content: '▶';
+        font-size: 10px;
+        display: inline-block;
+        margin-right: 8px;
+        transition: transform 0.2s ease;
+    }
+    details[open] > summary::before {
+        transform: rotate(90deg);
+    }
+</style>
+
+<div style="max-width: 900px; margin: 0 auto;">
+    <h2 style="margin-bottom: 24px; color: var(--text-main);">
+        {% if active_tab == 'rascunhos' %}Meus Rascunhos
+        {% elif active_tab == 'aguardando' %}Aguardando Aprovação
+        {% elif active_tab == 'aprovar' %}Para eu Aprovar
+        {% else %}Painel de Trabalho{% endif %}
+    </h2>
+    
+    {% if active_tab == 'rascunhos' %}
+    <!-- Aba: Meus Rascunhos -->
+    <div id="tab-rascunhos" class="tab-content active" style="display: block;">
+        <div style="display: flex; flex-direction: column; gap: 16px;">
+            {% for doc in my_drafts %}
+            <div style="background: var(--surface); border: 1px solid var(--border); border-left: 4px solid {% if doc.status == 'REJECTED' %}#ef4444{% else %}#94a3b8{% endif %}; border-radius: 8px; padding: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.02);">
+                <div style="font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: {% if doc.status == 'REJECTED' %}#ef4444{% else %}#64748b{% endif %}; margin-bottom: 8px;">
+                    {{ doc.get_status_display }}
+                </div>
+                <div style="font-weight: 600; font-size: 18px; color: var(--text-main); margin-bottom: 12px;">{{ doc.title }}</div>
+                
+                <details style="background: var(--bg); padding: 12px 16px; border-radius: 6px; border: 1px solid var(--border); margin-bottom: 16px;">
+                    <summary style="cursor: pointer; font-weight: 500; font-size: 14px; color: var(--text-main); outline: none;">Ler conteúdo do rascunho</summary>
+                    <div style="margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border); font-size: 14px; color: var(--text-main); max-height: 400px; overflow-y: auto; line-height: 1.6;" class="ql-editor">
+                        {{ doc.content|safe|default:"<i>Sem conteúdo preenchido.</i>" }}
+                    </div>
+                </details>
+                
+                {% if doc.status == 'REJECTED' %}
+                <div style="font-size: 13px; color: #7f1d1d; background: #fef2f2; padding: 12px; border-radius: 6px; border: 1px solid #fecaca; margin-bottom: 16px;">
+                    <strong>Motivo da Rejeição:</strong><br>
+                    {{ doc.rejection_reason }}
+                </div>
+                {% endif %}
+                
+                <div style="display: flex; gap: 12px;">
+                    <a href="{% url 'knowledge_base:article_edit' doc.pk %}" class="btn-primary" style="display: inline-block; width: auto; padding: 8px 16px; font-size: 14px; text-decoration: none;">Editar Procedimento</a>
+                    
+                    <form method="post" action="{% url 'knowledge_base:delete_draft' doc.pk %}" style="margin: 0;" onsubmit="return confirm('Tem certeza que deseja excluir este rascunho? Ele irá para a lixeira.');">
+                        {% csrf_token %}
+                        <button type="submit" class="btn-primary" title="Excluir Rascunho" style="background: #ef4444; border: none; padding: 8px 16px; font-size: 14px; color: white; display: flex; align-items: center; gap: 6px;">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                        </button>
+                    </form>
+                </div>
+            </div>
+            {% empty %}
+            <div style="color: var(--text-muted); font-size: 15px; text-align: center; padding: 40px; background: var(--surface); border-radius: 8px; border: 1px dashed var(--border);">
+                Você não possui nenhum rascunho no momento.
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% elif active_tab == 'aguardando' %}
+    
+    <!-- Aba: Aguardando Aprovação -->
+    <div id="tab-em-aprovacao" class="tab-content active" style="display: block;">
+        <div style="display: flex; flex-direction: column; gap: 16px;">
+            {% for doc in my_pending %}
+            <div style="background: var(--surface); border: 1px solid var(--border); border-left: 4px solid #eab308; border-radius: 8px; padding: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.02);">
+                <div style="font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: #ca8a04; margin-bottom: 8px;">
+                    {{ doc.get_status_display }}
+                </div>
+                <div style="font-weight: 600; font-size: 18px; color: var(--text-main); margin-bottom: 12px;">{{ doc.title }}</div>
+                
+                <details style="background: var(--bg); padding: 12px 16px; border-radius: 6px; border: 1px solid var(--border); margin-bottom: 16px;">
+                    <summary style="cursor: pointer; font-weight: 500; font-size: 14px; color: var(--text-main); outline: none;">Ler conteúdo submetido</summary>
+                    <div style="margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border); font-size: 14px; color: var(--text-main); max-height: 400px; overflow-y: auto; line-height: 1.6;" class="ql-editor">
+                        {{ doc.content|safe|default:"<i>Sem conteúdo preenchido.</i>" }}
+                    </div>
+                </details>
+                
+                <a href="{% url 'knowledge_base:article_detail' doc.pk %}" class="btn-primary" style="display: inline-block; width: auto; padding: 8px 16px; font-size: 14px; text-decoration: none; background: var(--surface); color: var(--text-main); border: 1px solid var(--border);">Acompanhar Progresso</a>
+            </div>
+            {% empty %}
+            <div style="color: var(--text-muted); font-size: 15px; text-align: center; padding: 40px; background: var(--surface); border-radius: 8px; border: 1px dashed var(--border);">
+                Nenhum documento aguardando aprovação.
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% elif active_tab == 'aprovar' and user.role != 'EMPLOYEE' %}
+    
+    <!-- Aba: Para eu Aprovar (Chefia e Gerência) -->
+    <div id="tab-pendentes" class="tab-content active" style="display: block;">
+        <div style="display: flex; flex-direction: column; gap: 16px;">
+            {% for doc in pending_approvals %}
+            {% if 'DELETION' in doc.status %}
+            <div style="background: var(--surface); border: 1px solid #ef4444; border-radius: 8px; padding: 20px; box-shadow: 0 4px 6px rgba(239, 68, 68, 0.05);">
+                
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
+                    <div>
+                        <div style="font-size: 12px; font-weight: 600; color: #ef4444; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">
+                            Solicitação de Exclusão
+                        </div>
+            {% else %}
+            <div style="background: var(--surface); border: 1px solid var(--primary); border-radius: 8px; padding: 20px; box-shadow: 0 4px 6px rgba(14, 165, 233, 0.05);">
+                
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
+                    <div>
+                        <div style="font-size: 12px; font-weight: 600; color: var(--primary); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">
+                            Aguardando sua Aprovação
+                        </div>
+            {% endif %}
+                        <div style="font-weight: 600; font-size: 18px; color: var(--text-main);">
+                            {{ doc.title }}
+                        </div>
+                    </div>
+                    <a href="{% url 'knowledge_base:article_detail' doc.pk %}" style="font-size: 13px; color: var(--primary); text-decoration: none;">Ver página completa ↗</a>
+                </div>
+                
+                <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">
+                    Por: <strong>{{ doc.author.get_full_name }}</strong> • Área: {{ doc.area.name }}
+                </div>
+                
+                <details style="background: var(--bg); padding: 12px 16px; border-radius: 6px; border: 1px solid var(--border); margin-bottom: 20px;">
+                    <summary style="cursor: pointer; font-weight: 500; font-size: 14px; color: var(--text-main); outline: none;">Ler conteúdo submetido</summary>
+                    <div style="margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border); font-size: 14px; color: var(--text-main); max-height: 400px; overflow-y: auto; line-height: 1.6;" class="ql-editor">
+                        {{ doc.content|safe|default:"<i>Sem conteúdo preenchido.</i>" }}
+                    </div>
+                </details>
+                
+                <div style="display: flex; gap: 12px; align-items: flex-start;">
+                    <form method="post" action="{% url 'knowledge_base:approve_article' doc.pk %}" style="margin: 0;">
+                        {% csrf_token %}
+                        <button type="submit" class="btn-primary" style="width: auto; background: #10b981; padding: 8px 24px; font-size: 14px;">Aprovar</button>
+                    </form>
+                    
+                    <button id="btn-reject-{{doc.pk}}" type="button" class="btn-primary" style="width: auto; background: #ef4444; color: white; border: none; padding: 8px 24px; font-size: 14px;" onclick="document.getElementById('reject-form-{{doc.pk}}').style.display='block'; this.style.display='none';">Rejeitar</button>
+                </div>
+                
+                <!-- Formulário de Rejeição Escondido -->
+                <form id="reject-form-{{doc.pk}}" method="post" action="{% url 'knowledge_base:reject_article' doc.pk %}" style="display: none; margin-top: 16px; background: #fef2f2; border: 1px solid #fca5a5; padding: 16px; border-radius: 8px;">
+                    {% csrf_token %}
+                    <label style="font-size: 14px; font-weight: 600; color: #7f1d1d; margin-bottom: 8px; display: block;">Justificativa da Rejeição:</label>
+                    <textarea name="reason" required placeholder="Explique ao funcionário o motivo de não ter aprovado..." style="width: 100%; box-sizing: border-box; padding: 12px; border: 1px solid #f87171; border-radius: 6px; font-size: 14px; font-family: inherit; resize: vertical; min-height: 80px; margin-bottom: 12px; background: var(--surface);"></textarea>
+                    
+                    <div style="display: flex; gap: 8px; justify-content: flex-end;">
+                        <button type="button" onclick="document.getElementById('reject-form-{{doc.pk}}').style.display='none'; document.getElementById('btn-reject-{{doc.pk}}').style.display='inline-block';" style="background: var(--surface); border: 1px solid #f87171; color: #7f1d1d; padding: 6px 16px; font-size: 13px; font-weight: 500; border-radius: 4px; cursor: pointer;">Cancelar</button>
+                        <button type="submit" style="background: #ef4444; color: white; border: none; padding: 6px 16px; font-size: 13px; font-weight: 500; border-radius: 4px; cursor: pointer;">Confirmar Rejeição</button>
+                    </div>
+                </form>
+                
+            </div>
+            {% empty %}
+            <div style="color: var(--text-muted); font-size: 15px; text-align: center; padding: 40px; background: var(--surface); border-radius: 8px; border: 1px dashed var(--border);">
+                Nenhuma aprovação pendente no momento.
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+    
+</div>
+
+<!-- Para as formatações nativas do Quill -->
+<link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
+{% endblock %}

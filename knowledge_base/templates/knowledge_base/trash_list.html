@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+
+{% block title %}Lixeira | Portal RH{% endblock %}
+
+{% block content %}
+<div style="max-width: 900px; margin: 0 auto;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+        <div>
+            <h2 style="margin: 0; color: var(--text-main);">Lixeira</h2>
+            <p style="margin: 4px 0 0 0; font-size: 14px; color: var(--text-muted);">
+                Itens excluídos são eliminados permanentemente após 10 dias.
+            </p>
+        </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 16px;">
+        {% for doc in trash %}
+        <div style="background: var(--surface); border: 1px solid var(--border); border-left: 4px solid #94a3b8; border-radius: 8px; padding: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.02);">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
+                <div>
+                    <div style="font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: #64748b; margin-bottom: 4px;">
+                        Excluído em {{ doc.deleted_at|date:"d/m/Y H:i" }}
+                    </div>
+                    <div style="font-weight: 600; font-size: 18px; color: var(--text-main); text-decoration: line-through;">
+                        {{ doc.title }}
+                    </div>
+                </div>
+                
+                <form method="post" action="{% url 'knowledge_base:restore_article' doc.pk %}" style="margin: 0;" onsubmit="return confirm('Deseja restaurar este item? Ele retornará como Rascunho.');">
+                    {% csrf_token %}
+                    <button type="submit" class="btn-primary" style="background: var(--surface); border: 1px solid var(--primary); color: var(--primary); padding: 8px 16px; font-size: 14px; display: flex; align-items: center; gap: 6px;">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+                        Restaurar (como Rascunho)
+                    </button>
+                </form>
+            </div>
+            
+            <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">
+                Por: <strong>{{ doc.author.get_full_name|default:doc.author.username }}</strong> • Área: {{ doc.area.name }}
+            </div>
+        </div>
+        {% empty %}
+        <div style="color: var(--text-muted); font-size: 15px; text-align: center; padding: 60px; background: var(--surface); border-radius: 8px; border: 1px dashed var(--border);">
+            <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom: 16px; opacity: 0.5;"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+            <br>
+            A lixeira está vazia.
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

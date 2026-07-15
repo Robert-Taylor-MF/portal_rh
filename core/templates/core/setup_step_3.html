@@ -1,0 +1,26 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal RH | Inicialização</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body style="background: linear-gradient(135deg, #bae6fd 0%, #7dd3fc 100%);">
+    <div class="setup-container">
+        <div class="setup-title">Estrutura Organizacional</div>
+        <div class="setup-subtitle">Passo 3 de 3: Cadastre a primeira área do departamento para começar. (ex: Benefícios, Frequência)</div>
+        
+        <form method="post">
+            {% csrf_token %}
+            <div class="form-group">
+                <label>Nome da Área / Sessão</label>
+                <input type="text" name="area_name" placeholder="Folha de Pagamento" required>
+            </div>
+            
+            <button type="submit" class="btn-primary">Finalizar Configuração</button>
+        </form>
+    </div>
+</body>
+</html>

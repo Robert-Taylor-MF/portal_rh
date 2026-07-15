@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if user_obj %}Editar{% else %}Novo{% endif %} Usuário | Portal RH{% endblock %}
+
+{% block content %}
+<div class="card-notion" style="max-width: 600px; margin: 0 auto;">
+    <h2 style="margin-top: 0;">{% if user_obj %}Editar{% else %}Novo{% endif %} Usuário</h2>
+    
+    {% if messages %}
+    <div style="margin-bottom: 20px;">
+        {% for message in messages %}
+        <div style="background: #fef2f2; color: #991b1b; padding: 12px; border-radius: 8px; font-size: 14px; border: 1px solid #fecaca;">
+            {{ message }}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+    
+    <form method="post">
+        {% csrf_token %}
+        <div class="form-group">
+            <label>Nome Completo</label>
+            <input type="text" name="first_name" value="{{ user_obj.first_name|default:'' }}" required>
+        </div>
+        
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+            <div class="form-group">
+                <label>Matrícula (Login principal)</label>
+                <input type="text" name="matricula" value="{{ user_obj.matricula|default:'' }}" {% if user_obj %}readonly style="background: var(--bg);"{% endif %} required>
+            </div>
+            
+            <div class="form-group">
+                <label>Email Corporativo</label>
+                <input type="email" name="email" value="{{ user_obj.email|default:'' }}" required>
+            </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+            <div class="form-group">
+                <label>Perfil (Role)</label>
+                <select name="role" required>
+                    {% for val, label in roles %}
+                    <option value="{{ val }}" {% if user_obj.role == val %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label>Área / Setor</label>
+                <select name="area">
+                    <option value="">Sem área definida (Ex: TI, Master)</option>
+                    {% for a in areas %}
+                    <option value="{{ a.id }}" {% if user_obj.area_id == a.id %}selected{% endif %}>{{ a.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+        
+        <div class="form-group">
+            <label>{% if user_obj %}Nova Senha (deixe em branco para não alterar){% else %}Senha Inicial{% endif %}</label>
+            <input type="password" name="password" {% if not user_obj %}required{% endif %}>
+        </div>
+        
+        <button type="submit" class="btn-primary">Salvar Usuário</button>
+    </form>
+</div>
+{% endblock %}

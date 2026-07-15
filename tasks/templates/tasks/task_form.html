@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+
+{% block title %}Delegar Tarefa | Portal RH{% endblock %}
+
+{% block content %}
+<div class="card-notion" style="max-width: 600px; margin: 0 auto;">
+    <h2 style="margin-top: 0;">Delegar Tarefa</h2>
+    <p style="color: var(--text-muted); font-size: 14px; margin-bottom: 24px;">Atribua uma tarefa para alguém da equipe. O usuário será notificado imediatamente.</p>
+    
+    <form method="post">
+        {% csrf_token %}
+        <div class="form-group">
+            <label>Título da Tarefa</label>
+            <input type="text" name="title" required placeholder="Ex: Assinar termo de responsabilidade">
+        </div>
+        
+        <div class="form-group">
+            <label>Descrição Opcional</label>
+            <textarea name="description" rows="4"></textarea>
+        </div>
+        
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+            <div class="form-group">
+                <label>Atribuir Para (Responsável)</label>
+                <select name="assignee" required>
+                    <option value="">Selecione o usuário...</option>
+                    {% for u in assignees %}
+                    <option value="{{ u.id }}">{{ u.get_full_name|default:u.username }} ({{ u.get_role_display }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label>Prazo de Conclusão</label>
+                <input type="datetime-local" name="due_date" required>
+            </div>
+        </div>
+        
+        <div style="margin-top: 24px;">
+            <button type="submit" class="btn-primary">Delegar Tarefa</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

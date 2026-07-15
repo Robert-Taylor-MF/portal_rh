@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+
+{% block title %}Gestão de Áreas | Portal RH{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 32px;">
+    <h2>Áreas e Setores do RH</h2>
+</div>
+
+<div class="card-notion">
+    <table class="table-notion">
+        <thead>
+            <tr>
+                <th>Nome da Área</th>
+                <th>Descrição</th>
+                <th style="width: 100px;">Ações</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for area in areas %}
+            <tr>
+                <td style="font-weight: 500;">{{ area.name }}</td>
+                <td style="color: var(--text-muted);">{{ area.description|default:"-" }}</td>
+                <td>
+                    <a href="{% url 'core:area_edit' area.pk %}" style="color: var(--primary); text-decoration: none; font-size: 13px; font-weight: 500;">Editar</a>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="3" style="text-align: center; color: var(--text-muted); padding: 24px;">Nenhuma área cadastrada.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!-- Floating Action Button -->
+<a href="{% url 'core:area_create' %}" class="fab" title="Nova Área">
+    <div class="fab-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h18v18H3z"></path><path d="M12 8v8"></path><path d="M8 12h8"></path></svg>
+    </div>
+    <span class="fab-text">Nova Área</span>
+</a>
+{% endblock %}

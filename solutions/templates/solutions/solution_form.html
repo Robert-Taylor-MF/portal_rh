@@ -1,0 +1,102 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if solution %}Editar Solução{% else %}Nova Solução{% endif %} | Central de Soluções{% endblock %}
+
+{% block content %}
+<div style="max-width: 900px; margin: 0 auto; background: var(--surface); padding: 40px; border-radius: var(--radius); border: 1px solid var(--border);">
+    <h1 style="margin: 0 0 32px 0; font-size: 24px; color: var(--text-main);">
+        {% if solution %}Editar Solução{% else %}Nova Solução de TI{% endif %}
+    </h1>
+
+    <form method="post" id="solution-form">
+        {% csrf_token %}
+        
+        <div style="display: flex; gap: 24px; margin-bottom: 24px;">
+            <div class="form-group" style="flex: 2;">
+                <label style="display: block; margin-bottom: 8px; font-weight: 500; color: var(--text-main);">Título do Problema</label>
+                <input type="text" name="title" value="{{ solution.title|default:'' }}" required style="width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text-main);" placeholder="Ex: Erro ao calcular férias no RM">
+            </div>
+            
+            <div class="form-group" style="flex: 1;">
+                <label style="display: block; margin-bottom: 8px; font-weight: 500; color: var(--text-main);">Sistema Afetado</label>
+                <input type="text" name="system" value="{{ solution.system|default:'' }}" required style="width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text-main);" placeholder="Ex: RM TOTVS">
+            </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 32px;">
+            <label style="display: block; margin-bottom: 8px; font-weight: 500; color: var(--text-main);">Descrição do Erro / Como ocorre</label>
+            <div id="editor-error" style="height: 150px; background: var(--bg); border-color: var(--border); color: var(--text-main);">
+                {{ solution.error_description|default:''|safe }}
+            </div>
+            <input type="hidden" name="error_description" id="hidden-error">
+        </div>
+        
+        <div class="form-group" style="margin-bottom: 32px;">
+            <label style="display: block; margin-bottom: 8px; font-weight: 500; color: var(--text-main);">Orientação / Resolução</label>
+            <div id="editor-resolution" style="height: 250px; background: var(--bg); border-color: var(--border); color: var(--text-main);">
+                {{ solution.resolution|default:''|safe }}
+            </div>
+            <input type="hidden" name="resolution" id="hidden-resolution">
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 16px;">
+            <a href="{% if solution %}{% url 'solutions:solution_detail' solution.pk %}{% else %}{% url 'solutions:solution_list' %}{% endif %}" class="btn-primary" style="background: transparent; color: var(--text-muted); border: 1px solid var(--border); text-decoration: none; width: auto; padding: 12px 24px;">Cancelar</a>
+            <button type="submit" class="btn-primary" style="width: auto; padding: 12px 32px;">Salvar e Publicar</button>
+        </div>
+    </form>
+</div>
+
+<link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
+<script src="https://cdn.quilljs.com/1.3.6/quill.min.js"></script>
+
+<script>
+    var toolbarOptions = [
+        ['bold', 'italic', 'underline', 'strike'],        // toggled buttons
+        ['blockquote', 'code-block'],
+        [{ 'header': 1 }, { 'header': 2 }],               // custom button values
+        [{ 'list': 'ordered'}, { 'list': 'bullet' }],
+        [{ 'script': 'sub'}, { 'script': 'super' }],      // superscript/subscript
+        [{ 'indent': '-1'}, { 'indent': '+1' }],          // outdent/indent
+        [{ 'size': ['small', false, 'large', 'huge'] }],  // custom dropdown
+        [{ 'header': [1, 2, 3, 4, 5, 6, false] }],
+        [{ 'color': [] }, { 'background': [] }],          // dropdown with defaults from theme
+        [{ 'align': [] }],
+        ['clean'],                                         // remove formatting button
+        ['link', 'image']
+    ];
+
+    var quillError = new Quill('#editor-error', {
+        theme: 'snow',
+        modules: { toolbar: toolbarOptions }
+    });
+    
+    var quillRes = new Quill('#editor-resolution', {
+        theme: 'snow',
+        modules: { toolbar: toolbarOptions }
+    });
+
+    document.getElementById('solution-form').onsubmit = function() {
+        document.getElementById('hidden-error').value = quillError.root.innerHTML;
+        document.getElementById('hidden-resolution').value = quillRes.root.innerHTML;
+    };
+</script>
+
+<style>
+    .ql-toolbar.ql-snow {
+        border-color: var(--border);
+        background: var(--surface);
+    }
+    .ql-container.ql-snow {
+        border-color: var(--border);
+    }
+    body.dark-mode .ql-picker {
+        color: var(--text-main);
+    }
+    body.dark-mode .ql-stroke {
+        stroke: var(--text-main);
+    }
+    body.dark-mode .ql-fill {
+        fill: var(--text-main);
+    }
+</style>
+{% endblock %}

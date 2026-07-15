@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ solution.title }} | Central de Soluções{% endblock %}
+
+{% block content %}
+<div style="max-width: 900px; margin: 0 auto;">
+    
+    <div style="margin-bottom: 24px;">
+        <a href="{% url 'solutions:solution_list' %}" style="color: var(--text-muted); text-decoration: none; font-size: 14px; display: inline-flex; align-items: center;">
+            <svg style="width: 16px; height: 16px; margin-right: 6px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+            Voltar para a Central
+        </a>
+    </div>
+
+    <div style="background: var(--surface); padding: 40px; border-radius: var(--radius); border: 1px solid var(--border);">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 32px;">
+            <div>
+                <span style="display: inline-block; background: var(--bg); border: 1px solid var(--border); color: var(--primary); padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; text-transform: uppercase; margin-bottom: 16px;">
+                    {{ solution.system }}
+                </span>
+                <h1 style="margin: 0 0 12px 0; font-size: 28px; color: var(--text-main);">{{ solution.title }}</h1>
+                <div style="color: var(--text-muted); font-size: 13px;">
+                    Publicado por <strong>{{ solution.author.get_full_name|default:solution.author.username }}</strong> em {{ solution.created_at|date:"d/m/Y H:i" }}
+                    {% if solution.updated_at|date:"d/m/Y H:i" != solution.created_at|date:"d/m/Y H:i" %}
+                    (Atualizado em {{ solution.updated_at|date:"d/m/Y H:i" }})
+                    {% endif %}
+                </div>
+            </div>
+            
+            {% if user.role == 'TI' or user.role == 'MASTER' %}
+            <div style="display: flex; gap: 12px;">
+                <a href="{% url 'solutions:solution_edit' solution.pk %}" class="btn-primary" style="background: var(--bg); color: var(--text-main); border: 1px solid var(--border); text-decoration: none; padding: 8px 16px; width: auto; display: inline-flex; align-items: center; gap: 6px;">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 16px; height: 16px;"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                    Editar
+                </a>
+                <form method="post" action="{% url 'solutions:solution_delete' solution.pk %}" style="margin: 0;" onsubmit="return confirm('Tem certeza que deseja excluir esta solução?');">
+                    {% csrf_token %}
+                    <button type="submit" class="btn-primary" style="background: #ef4444; border: none; color: white; padding: 8px 16px; width: auto; display: inline-flex; align-items: center; gap: 6px;">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 16px; height: 16px;"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                        Excluir
+                    </button>
+                </form>
+            </div>
+            {% endif %}
+        </div>
+        
+        <div style="background: #fee2e2; border-left: 4px solid #ef4444; padding: 20px; border-radius: 4px; margin-bottom: 32px;">
+            <h3 style="margin: 0 0 12px 0; color: #b91c1c; font-size: 16px; display: flex; align-items: center; gap: 8px;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 20px; height: 20px;"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                Descrição do Erro / Inconsistência
+            </h3>
+            <div style="color: #991b1b; font-size: 15px; line-height: 1.6;" class="ql-editor">
+                {{ solution.error_description|safe }}
+            </div>
+        </div>
+
+        <div style="background: #dcfce7; border-left: 4px solid #10b981; padding: 20px; border-radius: 4px;">
+            <h3 style="margin: 0 0 12px 0; color: #047857; font-size: 16px; display: flex; align-items: center; gap: 8px;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 20px; height: 20px;"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                Orientação / Resolução
+            </h3>
+            <div style="color: #065f46; font-size: 15px; line-height: 1.6;" class="ql-editor">
+                {{ solution.resolution|safe }}
+            </div>
+        </div>
+        
+    </div>
+</div>
+
+<link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
+{% endblock %}
