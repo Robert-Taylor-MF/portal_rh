@@ -21,3 +21,6 @@ venv.bak/
 .idea/
 .vscode/
 *.swp
+
+# Ignore early work
+esocial_dashboard/

@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load static %}
 
 {% block title %}{% if area %}Editar{% else %}Nova{% endif %} Área | Portal RH{% endblock %}
 
@@ -15,10 +16,41 @@
         
         <div class="form-group">
             <label>Descrição Opcional</label>
-            <textarea name="description" rows="3">{{ area.description|default:'' }}</textarea>
+            <textarea name="description" id="tinymce-editor">{{ area.description|default:'' }}</textarea>
         </div>
         
         <button type="submit" class="btn-primary">Salvar Área</button>
     </form>
 </div>
+<!-- TinyMCE Local -->
+<script src="{% static 'vendor/tinymce/tinymce.min.js' %}"></script>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        tinymce.init({
+            selector: '#tinymce-editor',
+            height: 250,
+            menubar: false,
+            plugins: [
+            'advlist', 'autolink', 'lists', 'link', 'image', 'charmap', 'preview',
+            'anchor', 'searchreplace', 'visualblocks', 'code', 'fullscreen',
+            'insertdatetime', 'media', 'table', 'help', 'wordcount'
+            ],
+            toolbar: 'undo redo | blocks | ' +
+            'bold italic | alignleft aligncenter ' +
+            'alignright alignjustify | bullist numlist outdent indent | ' +
+            'removeformat',
+            content_style: 'body { font-family: Inter,Helvetica,Arial,sans-serif; font-size:14px }',
+            language: 'pt_BR',
+            license_key: 'gpl',
+            branding: false,
+            promotion: false,
+            setup: function (editor) {
+                editor.on('change', function () {
+                    editor.save();
+                });
+            }
+        });
+    });
+</script>
 {% endblock %}

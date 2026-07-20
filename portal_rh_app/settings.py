@@ -21,6 +21,7 @@ INSTALLED_APPS = [
     'documents',
     'tasks',
     'solutions',
+    'bi',
 ]
 
 MIDDLEWARE = [

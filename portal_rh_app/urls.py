@@ -14,6 +14,7 @@ urlpatterns = [
     path('accounts/manage/', include('accounts.urls')),
     path('tasks/', include('tasks.urls')),
     path('solucoes/', include('solutions.urls')),
+    path('bi/', include('bi.urls')),
 ]
 
 if settings.DEBUG:

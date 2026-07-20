@@ -1,0 +1,317 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboards | Portal RH{% endblock %}
+
+{% block content %}
+<div style="background: var(--surface); padding: 32px; border-radius: var(--radius); border: 1px solid var(--border);">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+        <h1 style="margin: 0; font-size: 24px; color: var(--text-main);">Business Intelligence</h1>
+        
+        <div style="display: flex; gap: 16px;">
+            <select id="filter-year" style="padding: 8px 16px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--text-main);">
+                <option value="all">Todos os Anos</option>
+                <!-- Anos carregados dinamicamente -->
+            </select>
+        </div>
+    </div>
+
+    <div id="loading" style="text-align: center; padding: 40px; color: var(--text-muted);">
+        Carregando dados...
+    </div>
+
+    <div id="error-message" style="display: none; background: rgba(239, 68, 68, 0.1); color: #dc2626; padding: 16px; border-radius: 6px; margin-bottom: 24px; border: 1px solid rgba(239, 68, 68, 0.2);">
+    </div>
+
+    <div id="chart-container" style="display: none;">
+        <div id="turnover-chart"></div>
+        
+        <div style="margin-top: 40px;">
+            <h3 style="font-size: 16px; color: var(--text-main); margin-bottom: 16px;">Tabela Consolidada (Por Ano)</h3>
+            <div style="overflow-x: auto;">
+                <table style="width: 100%; border-collapse: collapse; background: var(--bg); border-radius: 6px; overflow: hidden; text-align: left; border: 1px solid var(--border);">
+                    <thead>
+                        <tr style="background: var(--surface); border-bottom: 2px solid var(--border);">
+                            <th style="padding: 12px 16px; color: var(--text-muted); font-weight: 600;">Ano</th>
+                            <th style="padding: 12px 16px; color: #3b82f6; font-weight: 600;">Voluntárias</th>
+                            <th style="padding: 12px 16px; color: #f97316; font-weight: 600;">Involuntárias</th>
+                            <th style="padding: 12px 16px; color: var(--text-main); font-weight: 600;">Total</th>
+                        </tr>
+                    </thead>
+                    <tbody id="data-table-body">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+
+<script>
+    let rawData = [];
+    let chart = null;
+
+    document.addEventListener("DOMContentLoaded", function() {
+        fetchData();
+        
+        document.getElementById('filter-year').addEventListener('change', function() {
+            renderChart();
+            renderTable();
+        });
+    });
+
+    function fetchData() {
+        fetch("{% url 'bi:api_turnover_data' %}")
+            .then(response => response.json())
+            .then(res => {
+                document.getElementById('loading').style.display = 'none';
+                
+                if (res.error) {
+                    showError(res.error);
+                    return;
+                }
+                
+                if (res.message) {
+                    showError(res.message);
+                }
+                
+                rawData = res.data;
+                document.getElementById('chart-container').style.display = 'block';
+                populateYearFilter();
+                renderChart();
+                renderTable();
+            })
+            .catch(err => {
+                document.getElementById('loading').style.display = 'none';
+                showError('Falha ao comunicar com o servidor.');
+            });
+    }
+
+    function showError(msg) {
+        const errDiv = document.getElementById('error-message');
+        errDiv.innerText = msg;
+        errDiv.style.display = 'block';
+    }
+
+    function populateYearFilter() {
+        const yearSelect = document.getElementById('filter-year');
+        // Clear all options except "Todos os Anos"
+        yearSelect.innerHTML = '<option value="all">Todos os Anos</option>';
+        
+        const years = [...new Set(rawData.map(d => d.ano))].sort((a, b) => b - a);
+        years.forEach(year => {
+            const opt = document.createElement('option');
+            opt.value = year;
+            opt.innerText = year;
+            yearSelect.appendChild(opt);
+        });
+        
+        // Select the most recent year if available
+        if (years.length > 0) {
+            yearSelect.value = years[0];
+        }
+    }
+
+    function renderTable() {
+        const tbody = document.getElementById('data-table-body');
+        const yearFilter = document.getElementById('filter-year').value;
+        const theadTr = document.querySelector('#data-table-body').previousElementSibling.querySelector('tr');
+        tbody.innerHTML = '';
+        
+        if (yearFilter === 'all') {
+            // Show aggregate by year
+            theadTr.innerHTML = `
+                <th style="padding: 12px 16px; color: var(--text-muted); font-weight: 600;">Ano</th>
+                <th style="padding: 12px 16px; color: #3b82f6; font-weight: 600;">Voluntárias</th>
+                <th style="padding: 12px 16px; color: #f97316; font-weight: 600;">Involuntárias</th>
+                <th style="padding: 12px 16px; color: var(--text-main); font-weight: 600;">Total</th>
+            `;
+            
+            const agg = {};
+            rawData.forEach(d => {
+                if (!agg[d.ano]) {
+                    agg[d.ano] = { vol: 0, invol: 0 };
+                }
+                agg[d.ano].vol += d.voluntarias;
+                agg[d.ano].invol += d.involuntarias;
+            });
+            
+            const years = Object.keys(agg).sort((a, b) => b - a);
+            years.forEach(year => {
+                const vol = agg[year].vol;
+                const invol = agg[year].invol;
+                const total = vol + invol;
+                
+                const tr = document.createElement('tr');
+                tr.style.borderBottom = "1px solid var(--border)";
+                tr.innerHTML = `
+                    <td style="padding: 12px 16px; font-weight: 500; color: var(--text-main);">${year}</td>
+                    <td style="padding: 12px 16px; color: var(--text-main);">${vol}</td>
+                    <td style="padding: 12px 16px; color: var(--text-main);">${invol}</td>
+                    <td style="padding: 12px 16px; font-weight: bold; color: var(--text-main);">${total}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        } else {
+            // Show monthly breakdown for the selected year
+            theadTr.innerHTML = `
+                <th style="padding: 12px 16px; color: var(--text-muted); font-weight: 600;">Mês</th>
+                <th style="padding: 12px 16px; color: #3b82f6; font-weight: 600;">Voluntárias</th>
+                <th style="padding: 12px 16px; color: #f97316; font-weight: 600;">Involuntárias</th>
+                <th style="padding: 12px 16px; color: var(--text-main); font-weight: 600;">Total</th>
+            `;
+            
+            const filteredData = rawData.filter(d => String(d.ano) === yearFilter);
+            filteredData.forEach(d => {
+                const tr = document.createElement('tr');
+                tr.style.borderBottom = "1px solid var(--border)";
+                tr.innerHTML = `
+                    <td style="padding: 12px 16px; font-weight: 500; color: var(--text-main); text-transform: capitalize;">${d.mes}</td>
+                    <td style="padding: 12px 16px; color: var(--text-main);">${d.voluntarias}</td>
+                    <td style="padding: 12px 16px; color: var(--text-main);">${d.involuntarias}</td>
+                    <td style="padding: 12px 16px; font-weight: bold; color: var(--text-main);">${d.voluntarias + d.involuntarias}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+            
+            // Add a total row
+            const totalVol = filteredData.reduce((acc, curr) => acc + curr.voluntarias, 0);
+            const totalInvol = filteredData.reduce((acc, curr) => acc + curr.involuntarias, 0);
+            const tr = document.createElement('tr');
+            tr.style.background = "var(--surface)";
+            tr.innerHTML = `
+                <td style="padding: 12px 16px; font-weight: bold; color: var(--text-main);">Total ${yearFilter}</td>
+                <td style="padding: 12px 16px; font-weight: bold; color: var(--text-main);">${totalVol}</td>
+                <td style="padding: 12px 16px; font-weight: bold; color: var(--text-main);">${totalInvol}</td>
+                <td style="padding: 12px 16px; font-weight: bold; color: var(--text-main);">${totalVol + totalInvol}</td>
+            `;
+            tbody.appendChild(tr);
+        }
+    }
+
+    function renderChart() {
+        const yearFilter = document.getElementById('filter-year').value;
+        
+        let filteredData = rawData;
+        if (yearFilter !== 'all') {
+            filteredData = rawData.filter(d => String(d.ano) === yearFilter);
+        }
+        
+        const categories = filteredData.map(d => d.mes);
+        const voluntarias = filteredData.map(d => d.voluntarias);
+        const involuntarias = filteredData.map(d => d.involuntarias);
+        
+        var options = {
+            title: {
+                text: 'Movimento de Demissões Grupo DeMillus',
+                align: 'center',
+                style: {
+                    fontSize: '18px',
+                    color: 'var(--text-main)',
+                    fontWeight: 600
+                }
+            },
+            series: [{
+                name: 'Voluntárias',
+                data: voluntarias
+            }, {
+                name: 'Involuntárias',
+                data: involuntarias
+            }],
+            chart: {
+                type: 'bar',
+                height: 450,
+                stacked: false,
+                toolbar: {
+                    show: true,
+                    tools: {
+                        download: true,
+                        selection: true,
+                        zoom: true,
+                        zoomin: true,
+                        zoomout: true,
+                        pan: true,
+                        reset: true
+                    },
+                    export: {
+                        csv: { filename: 'turnover_demillus' },
+                        svg: { filename: 'turnover_demillus' },
+                        png: { filename: 'turnover_demillus' }
+                    }
+                }
+            },
+            colors: ['#3b82f6', '#f97316'], // Azul e Laranja da TOTVS
+            plotOptions: {
+                bar: {
+                    horizontal: false,
+                    columnWidth: '55%',
+                    endingShape: 'rounded'
+                },
+            },
+            dataLabels: {
+                enabled: true,
+                offsetY: -20,
+                style: {
+                    fontSize: '12px',
+                    colors: ["var(--text-main)"]
+                },
+                background: {
+                    enabled: false
+                }
+            },
+            stroke: {
+                show: true,
+                width: 2,
+                colors: ['transparent']
+            },
+            xaxis: {
+                categories: categories,
+                labels: {
+                    style: { colors: 'var(--text-muted)' }
+                }
+            },
+            yaxis: {
+                title: {
+                    text: 'Total de Demissões',
+                    style: { color: 'var(--text-muted)' }
+                },
+                labels: {
+                    style: { colors: 'var(--text-muted)' }
+                }
+            },
+            legend: {
+                position: 'bottom',
+                labels: { colors: 'var(--text-main)' }
+            },
+            fill: {
+                type: 'gradient',
+                gradient: {
+                    shade: 'light',
+                    type: "vertical",
+                    shadeIntensity: 0.25,
+                    gradientToColors: undefined,
+                    inverseColors: true,
+                    opacityFrom: 0.85,
+                    opacityTo: 0.25,
+                    stops: [50, 0, 100]
+                }
+            },
+            tooltip: {
+                theme: document.body.classList.contains('dark-mode') ? 'dark' : 'light',
+                y: {
+                    formatter: function (val) {
+                        return val + " demissões"
+                    }
+                }
+            }
+        };
+
+        if (chart) {
+            chart.destroy();
+        }
+
+        chart = new ApexCharts(document.querySelector("#turnover-chart"), options);
+        chart.render();
+    }
+</script>
+{% endblock %}

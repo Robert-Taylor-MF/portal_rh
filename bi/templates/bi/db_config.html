@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+
+{% block title %}Configuração Banco TOTVS | Portal RH{% endblock %}
+
+{% block content %}
+<div style="max-width: 600px; margin: 0 auto; background: var(--surface); padding: 40px; border-radius: var(--radius); border: 1px solid var(--border);">
+    <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 24px;">
+        <div style="width: 48px; height: 48px; border-radius: 12px; background: rgba(255, 115, 0, 0.1); color: var(--primary); display: flex; align-items: center; justify-content: center;">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5H5a2 2 0 0 1 0-4h14v-4H5a2 2 0 0 1 0-4"/></svg>
+        </div>
+        <div>
+            <h1 style="margin: 0; font-size: 24px; color: var(--text-main);">Configuração CorporeRM</h1>
+            <p style="margin: 4px 0 0 0; color: var(--text-muted); font-size: 14px;">Conexão direta com o banco de dados TOTVS</p>
+        </div>
+    </div>
+
+    {% if messages %}
+        <div style="margin-bottom: 24px;">
+        {% for message in messages %}
+            <div style="padding: 12px 16px; border-radius: 6px; font-size: 14px; {% if message.tags == 'success' %}background: rgba(34, 197, 94, 0.1); color: #16a34a; border: 1px solid rgba(34,197,94,0.2);{% else %}background: rgba(239, 68, 68, 0.1); color: #dc2626; border: 1px solid rgba(239,68,68,0.2);{% endif %}">
+                {{ message }}
+            </div>
+        {% endfor %}
+        </div>
+    {% endif %}
+
+    <form method="post">
+        {% csrf_token %}
+        <div class="form-group">
+            <label style="display: block; margin-bottom: 8px; font-weight: 500; color: var(--text-main);">Endereço IP/Host</label>
+            <input type="text" name="host" value="{{ config.host }}" required style="width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text-main);">
+        </div>
+        
+        <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 16px;">
+            <div class="form-group">
+                <label style="display: block; margin-bottom: 8px; font-weight: 500; color: var(--text-main);">Porta</label>
+                <input type="number" name="port" value="{{ config.port }}" required style="width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text-main);">
+            </div>
+            <div class="form-group">
+                <label style="display: block; margin-bottom: 8px; font-weight: 500; color: var(--text-main);">Banco de Dados</label>
+                <input type="text" name="database_name" value="{{ config.database_name }}" required style="width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text-main);">
+            </div>
+        </div>
+        
+        <div class="form-group">
+            <label style="display: block; margin-bottom: 8px; font-weight: 500; color: var(--text-main);">Usuário</label>
+            <input type="text" name="username" value="{{ config.username }}" style="width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text-main);">
+        </div>
+
+        <div class="form-group" style="margin-bottom: 32px;">
+            <label style="display: block; margin-bottom: 8px; font-weight: 500; color: var(--text-main);">Senha (Deixe em branco para manter a atual)</label>
+            <input type="password" name="password" style="width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text-main);">
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 16px;">
+            <button type="submit" name="action" value="test" class="btn-primary" style="background: transparent; color: var(--primary); border: 1px solid var(--primary); width: auto; padding: 12px 24px;">Testar Conexão</button>
+            <button type="submit" name="action" value="save" class="btn-primary" style="width: auto; padding: 12px 32px;">Salvar Configurações</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

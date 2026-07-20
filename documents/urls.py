@@ -4,7 +4,8 @@ from . import views
 app_name = 'documents'
 
 urlpatterns = [
-    path('manuals/', views.manual_list, name='manual_list'),
+    path('manuals/', views.manual_area_list, name='manual_area_list'),
+    path('manuals/area/<int:area_id>/', views.manual_list_by_area, name='manual_list_by_area'),
     path('manuals/upload/', views.manual_upload, name='manual_upload'),
     path('manuals/<int:pk>/upload/', views.manual_upload, name='manual_upload_edit'),
     path('manuals/create/', views.manual_create_rich, name='manual_create'),

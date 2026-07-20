@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load static %}
 
 {% block title %}{% if solution %}Editar Solução{% else %}Nova Solução{% endif %} | Central de Soluções{% endblock %}
 
@@ -25,18 +26,12 @@
 
         <div class="form-group" style="margin-bottom: 32px;">
             <label style="display: block; margin-bottom: 8px; font-weight: 500; color: var(--text-main);">Descrição do Erro / Como ocorre</label>
-            <div id="editor-error" style="height: 150px; background: var(--bg); border-color: var(--border); color: var(--text-main);">
-                {{ solution.error_description|default:''|safe }}
-            </div>
-            <input type="hidden" name="error_description" id="hidden-error">
+            <textarea name="error_description" class="tinymce-editor" style="height: 150px;">{{ solution.error_description|default:'' }}</textarea>
         </div>
         
         <div class="form-group" style="margin-bottom: 32px;">
             <label style="display: block; margin-bottom: 8px; font-weight: 500; color: var(--text-main);">Orientação / Resolução</label>
-            <div id="editor-resolution" style="height: 250px; background: var(--bg); border-color: var(--border); color: var(--text-main);">
-                {{ solution.resolution|default:''|safe }}
-            </div>
-            <input type="hidden" name="resolution" id="hidden-resolution">
+            <textarea name="resolution" class="tinymce-editor" style="height: 250px;">{{ solution.resolution|default:'' }}</textarea>
         </div>
 
         <div style="display: flex; justify-content: flex-end; gap: 16px;">
@@ -46,57 +41,35 @@
     </form>
 </div>
 
-<link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
-<script src="https://cdn.quilljs.com/1.3.6/quill.min.js"></script>
+<!-- TinyMCE Local -->
+<script src="{% static 'vendor/tinymce/tinymce.min.js' %}"></script>
 
 <script>
-    var toolbarOptions = [
-        ['bold', 'italic', 'underline', 'strike'],        // toggled buttons
-        ['blockquote', 'code-block'],
-        [{ 'header': 1 }, { 'header': 2 }],               // custom button values
-        [{ 'list': 'ordered'}, { 'list': 'bullet' }],
-        [{ 'script': 'sub'}, { 'script': 'super' }],      // superscript/subscript
-        [{ 'indent': '-1'}, { 'indent': '+1' }],          // outdent/indent
-        [{ 'size': ['small', false, 'large', 'huge'] }],  // custom dropdown
-        [{ 'header': [1, 2, 3, 4, 5, 6, false] }],
-        [{ 'color': [] }, { 'background': [] }],          // dropdown with defaults from theme
-        [{ 'align': [] }],
-        ['clean'],                                         // remove formatting button
-        ['link', 'image']
-    ];
-
-    var quillError = new Quill('#editor-error', {
-        theme: 'snow',
-        modules: { toolbar: toolbarOptions }
+    document.addEventListener("DOMContentLoaded", function() {
+        tinymce.init({
+            selector: '.tinymce-editor',
+            height: 250,
+            menubar: false,
+            plugins: [
+            'advlist', 'autolink', 'lists', 'link', 'image', 'charmap', 'preview',
+            'anchor', 'searchreplace', 'visualblocks', 'code', 'fullscreen',
+            'insertdatetime', 'media', 'table', 'help', 'wordcount'
+            ],
+            toolbar: 'undo redo | blocks | ' +
+            'bold italic | alignleft aligncenter ' +
+            'alignright alignjustify | bullist numlist outdent indent | ' +
+            'removeformat | code',
+            content_style: 'body { font-family: Inter,Helvetica,Arial,sans-serif; font-size:14px }',
+            language: 'pt_BR',
+            license_key: 'gpl',
+            branding: false,
+            promotion: false,
+            setup: function (editor) {
+                editor.on('change', function () {
+                    editor.save();
+                });
+            }
+        });
     });
-    
-    var quillRes = new Quill('#editor-resolution', {
-        theme: 'snow',
-        modules: { toolbar: toolbarOptions }
-    });
-
-    document.getElementById('solution-form').onsubmit = function() {
-        document.getElementById('hidden-error').value = quillError.root.innerHTML;
-        document.getElementById('hidden-resolution').value = quillRes.root.innerHTML;
-    };
 </script>
-
-<style>
-    .ql-toolbar.ql-snow {
-        border-color: var(--border);
-        background: var(--surface);
-    }
-    .ql-container.ql-snow {
-        border-color: var(--border);
-    }
-    body.dark-mode .ql-picker {
-        color: var(--text-main);
-    }
-    body.dark-mode .ql-stroke {
-        stroke: var(--text-main);
-    }
-    body.dark-mode .ql-fill {
-        fill: var(--text-main);
-    }
-</style>
 {% endblock %}

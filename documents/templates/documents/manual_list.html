@@ -90,11 +90,30 @@
 
 </style>
 
-<div style="margin-bottom: 32px; display: flex; justify-content: space-between; align-items: flex-end;">
+<div style="margin-bottom: 24px;">
+    <a href="{% url 'documents:manual_area_list' %}" style="text-decoration: none; color: var(--text-muted); font-size: 14px; font-weight: 500; display: inline-flex; align-items: center; gap: 4px; transition: color 0.2s;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 16px; height: 16px;"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+        Voltar para Áreas
+    </a>
+</div>
+
+<div style="margin-bottom: 32px; display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 16px;">
     <div>
-        <h2 style="margin-bottom: 8px;">Manuais</h2>
-        <p style="color: var(--text-muted); font-size: 14px; margin: 0;">Repositório de procedimentos complexos e manuais do portal.</p>
+        <h2 style="margin-bottom: 8px;">Manuais: {{ area.name }}</h2>
+        <p style="color: var(--text-muted); font-size: 14px; margin: 0;">Repositório de procedimentos complexos e manuais desta área.</p>
     </div>
+    
+    <form method="GET" style="display: flex; gap: 8px; align-items: center;">
+        <input type="text" name="q" value="{{ q }}" placeholder="Buscar manual..." style="padding: 10px 14px; border: 1px solid var(--border); border-radius: 6px; font-size: 14px; background: var(--surface); color: var(--text-main); min-width: 250px;">
+        <button type="submit" title="Filtrar" style="display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; background: var(--primary); color: white; border: 1px solid var(--primary); border-radius: 6px; cursor: pointer;">
+            <svg style="width: 18px; height: 18px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        </button>
+        {% if q %}
+        <a href="?q=" title="Limpar" style="display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; background: #ef4444; color: white; border: 1px solid #ef4444; border-radius: 6px; cursor: pointer;">
+            <svg style="width: 18px; height: 18px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </a>
+        {% endif %}
+    </form>
 </div>
 
 <div class="grid-container" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 24px;">

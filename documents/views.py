@@ -1,5 +1,8 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
+from django.db.models import Q, Count
+from core.models import Area
+from django.contrib.auth.decorators import login_required
 from django.db.models import Q
 from .models import Manual, ManualHistory
 from knowledge_base.models import Visibility, DocumentStatus
@@ -11,19 +14,49 @@ from django.utils import timezone
 from datetime import timedelta
 
 @login_required
-def manual_list(request):
-    """Listagem de Manuais"""
-    query = Q(status=DocumentStatus.PUBLISHED, visibility=Visibility.PUBLIC, is_deleted=False)
+def manual_area_list(request):
+    """Listagem de Áreas de Manuais (Cards)"""
+    q = request.GET.get('q', '')
     
-    if request.user.area:
-        query |= Q(status=DocumentStatus.PUBLISHED, visibility=Visibility.PRIVATE, area=request.user.area, is_deleted=False)
+    areas = Area.objects.filter(is_active=True)
+    if request.user.role == Role.EMPLOYEE:
+        if request.user.area:
+            areas = areas.filter(Q(name='Global') | Q(id=request.user.area.id))
+        else:
+            areas = areas.filter(name='Global')
+            
+    if q:
+        areas = areas.filter(name__icontains=q)
         
-    if request.user.role in [Role.MASTER, Role.TI, Role.MANAGER]:
-        query |= Q(status=DocumentStatus.PUBLISHED, visibility=Visibility.PRIVATE, is_deleted=False)
+    areas = areas.annotate(
+        manual_count=Count('manuals', filter=Q(manuals__status=DocumentStatus.PUBLISHED, manuals__is_deleted=False))
+    ).order_by('name')
+    
+    return render(request, 'documents/manual_area_list.html', {'areas': areas, 'q': q})
+
+@login_required
+def manual_list_by_area(request, area_id):
+    """Listagem de Manuais de uma Área específica"""
+    area = get_object_or_404(Area, id=area_id)
+    
+    # Validação de acesso
+    if request.user.role == Role.EMPLOYEE:
+        if area.name != 'Global' and (not request.user.area or request.user.area.id != area.id):
+            return redirect('documents:manual_area_list')
+            
+    q = request.GET.get('q', '')
+    query = Q(status=DocumentStatus.PUBLISHED, area=area, is_deleted=False)
+    
+    if q:
+        query &= Q(title__icontains=q)
         
     manuals = Manual.objects.filter(query).order_by('-updated_at')
     
-    return render(request, 'documents/manual_list.html', {'manuals': manuals})
+    return render(request, 'documents/manual_list.html', {
+        'manuals': manuals, 
+        'area': area,
+        'q': q
+    })
 
 @login_required
 def manual_upload(request, pk=None):
@@ -213,4 +246,4 @@ def request_deletion_manual(request, pk):
         manual.status = DocumentStatus.PENDING_DELETION_CHIEF
         manual.save()
         ManualHistory.objects.create(manual=manual, actor=request.user, action_type=ManualHistory.Action.DELETION_REQUESTED, comment="Autor solicitou a exclusão.")
-    return redirect('documents:manual_list')
+    return redirect('documents:manual_area_list')
