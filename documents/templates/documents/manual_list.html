@@ -3,34 +3,139 @@
 {% block title %}Manuais | Portal RH{% endblock %}
 
 {% block content %}
-<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 32px;">
-    <h2>Manuais Físicos (PDF / DOCX)</h2>
-    <a href="{% url 'documents:manual_upload' %}" class="btn-primary" style="width: auto; padding: 10px 20px; text-decoration: none;">+ Enviar Manual</a>
+<style>
+    /* Expandable FAB */
+    .fab-container {
+        position: fixed;
+        bottom: 40px;
+        right: 40px;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        z-index: 1000;
+    }
+
+    .fab-options {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 12px;
+        margin-bottom: 16px;
+        opacity: 0;
+        visibility: hidden;
+        transform: translateY(20px);
+        transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+    }
+
+    .fab-container:hover .fab-options {
+        opacity: 1;
+        visibility: visible;
+        transform: translateY(0);
+    }
+
+    .fab-option {
+        background-color: var(--surface);
+        color: var(--text-main);
+        border: 1px solid var(--border);
+        border-radius: 24px;
+        padding: 10px 20px;
+        font-size: 14px;
+        font-weight: 500;
+        text-decoration: none;
+        box-shadow: var(--shadow-sm);
+        transition: all 0.2s ease;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        white-space: nowrap;
+    }
+
+    .fab-option:hover {
+        background-color: var(--bg);
+        color: var(--primary);
+        transform: scale(1.05);
+    }
+
+    .fab-main {
+        height: 56px;
+        background-color: var(--primary);
+        color: white;
+        border-radius: 28px;
+        display: flex;
+        align-items: center;
+        box-shadow: var(--shadow-md);
+        cursor: pointer;
+        transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        text-decoration: none;
+        padding: 0;
+        width: 56px;
+        border: none;
+        justify-content: center;
+    }
+
+    .fab-main svg {
+        width: 24px;
+        height: 24px;
+        transition: transform 0.3s ease;
+    }
+
+    .fab-container:hover .fab-main {
+        background-color: var(--primary-dark);
+        box-shadow: 0 6px 16px rgba(14, 165, 233, 0.4);
+    }
+
+    .fab-container:hover .fab-main svg {
+        transform: rotate(45deg);
+    }
+
+</style>
+
+<div style="margin-bottom: 32px; display: flex; justify-content: space-between; align-items: flex-end;">
+    <div>
+        <h2 style="margin-bottom: 8px;">Manuais</h2>
+        <p style="color: var(--text-muted); font-size: 14px; margin: 0;">Repositório de procedimentos complexos e manuais do portal.</p>
+    </div>
 </div>
 
 <div class="grid-container" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 24px;">
     {% for manual in manuals %}
-    <div style="background: white; border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); display: flex; flex-direction: column;">
+    <div class="card-notion">
         <div style="font-size: 12px; font-weight: 600; color: {% if manual.visibility == 'PUBLIC' %}var(--primary){% else %}#f59e0b{% endif %}; margin-bottom: 8px;">
             {{ manual.get_visibility_display }}
         </div>
         <h3 style="margin: 0 0 12px 0; font-size: 18px; color: var(--text-main);">
-            {{ manual.title }}
+            <a href="{% url 'documents:manual_detail' manual.pk %}" style="text-decoration: none; color: inherit;">{{ manual.title }}</a>
         </h3>
         <p style="color: var(--text-muted); font-size: 14px; margin-bottom: 16px; flex: 1;">
-            {{ manual.description|truncatewords:20 }}
+            Área: {{ manual.area.name }}<br>
+            Autor: {{ manual.author.get_full_name|default:manual.author.username }}
         </p>
-        <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">
-            Enviado por: {{ manual.uploaded_by.get_full_name }}<br>
-            {{ manual.uploaded_at|date:"d/m/Y H:i" }}
+        <div style="font-size: 12px; color: var(--text-muted);">
+            Atualizado em {{ manual.updated_at|date:"d/m/Y H:i" }}
         </div>
-        
-        <a href="{{ manual.file.url }}" target="_blank" class="btn-primary" style="background: #e2e8f0; color: #334155; text-align: center; text-decoration: none; padding: 10px;">Baixar Arquivo</a>
     </div>
     {% empty %}
-    <div style="grid-column: 1 / -1; text-align: center; padding: 40px; background: white; border-radius: var(--radius); border: 1px dashed var(--border); color: var(--text-muted);">
-        Nenhum manual publicado ainda.
+    <div style="grid-column: 1 / -1; text-align: center; padding: 40px; background: var(--surface); border-radius: var(--radius); border: 1px dashed var(--border); color: var(--text-muted);">
+        Nenhum manual encontrado.
     </div>
     {% endfor %}
 </div>
+
+<!-- Expandable FAB -->
+<div class="fab-container">
+    <div class="fab-options">
+        <a href="{% url 'documents:manual_create' %}" class="fab-option">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 16px; height: 16px;"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+            Novo Manual (Texto)
+        </a>
+        <a href="{% url 'documents:manual_upload' %}" class="fab-option">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 16px; height: 16px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+            Fazer Upload (Arquivo)
+        </a>
+    </div>
+    <button class="fab-main">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+    </button>
+</div>
+
 {% endblock %}

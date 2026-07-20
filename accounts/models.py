@@ -16,6 +16,7 @@ class User(AbstractUser):
     matricula = models.CharField(max_length=50, unique=True, null=True, blank=True, verbose_name="Matrícula")
     role = models.CharField(max_length=20, choices=Role.choices, default=Role.EMPLOYEE, verbose_name="Perfil de Acesso")
     area = models.ForeignKey(Area, on_delete=models.RESTRICT, null=True, blank=True, related_name='users', verbose_name="Área/Sessão")
+    must_change_password = models.BooleanField(default=False, verbose_name="Deve trocar a senha")
     
     # Adicionando verificação para impedir exclusão física (Soft Delete)
     def delete(self, *args, **kwargs):

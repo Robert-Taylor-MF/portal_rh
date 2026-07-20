@@ -1,38 +1,39 @@
 {% extends 'base.html' %}
 
-{% block title %}Enviar Manual | Portal RH{% endblock %}
+{% block title %}{% if manual %}Editar Manual (Upload){% else %}Novo Manual (Upload){% endif %} | Portal RH{% endblock %}
 
 {% block content %}
-<div style="max-width: 800px; margin: 0 auto; background: white; padding: 40px; border-radius: var(--radius); border: 1px solid var(--border);">
-    <h2 style="margin-top: 0;">Enviar Manual Físico</h2>
+<div style="max-width: 800px; margin: 0 auto; background: var(--surface); padding: 40px; border-radius: var(--radius); border: 1px solid var(--border);">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+        <h2 style="margin: 0;">{% if manual %}Editar Manual (v{{ manual.version }}){% else %}Fazer Upload de Manual{% endif %}</h2>
+    </div>
     
     <form method="post" enctype="multipart/form-data">
         {% csrf_token %}
         <div class="form-group">
             <label>Título do Manual</label>
-            <input type="text" name="title" required>
+            <input type="text" name="title" value="{{ manual.title|default:'' }}" required>
         </div>
         
         <div class="form-group">
             <label>Visibilidade</label>
             <select name="visibility" required>
-                <option value="PRIVATE">Privado (Apenas minha área, chefia e gerência)</option>
-                <option value="PUBLIC">Público (Toda a empresa)</option>
+                <option value="PRIVATE" {% if manual.visibility == 'PRIVATE' %}selected{% endif %}>Privado (Apenas minha área, chefia e gerência)</option>
+                <option value="PUBLIC" {% if manual.visibility == 'PUBLIC' %}selected{% endif %}>Público (Toda a empresa)</option>
             </select>
         </div>
         
         <div class="form-group">
-            <label>Descrição Breve</label>
-            <textarea name="description" rows="4"></textarea>
-        </div>
-
-        <div class="form-group">
-            <label>Arquivo (PDF ou DOCX)</label>
-            <input type="file" name="file" accept=".pdf,.doc,.docx" required style="padding: 10px; border: 1px dashed var(--primary); background: #f0f9ff; cursor: pointer;">
+            <label>Arquivo (PDF, DOCX, ODT)</label>
+            {% if manual.file %}
+            <div style="margin-bottom: 8px; font-size: 14px;">Arquivo atual: <a href="{{ manual.file.url }}" target="_blank">{{ manual.file.name }}</a></div>
+            {% endif %}
+            <input type="file" name="file" accept=".pdf,.doc,.docx,.odt" {% if not manual.file %}required{% endif %} style="padding: 10px; border: 1px dashed var(--primary); background: rgba(14, 165, 233, 0.05); cursor: pointer; width: 100%;">
         </div>
         
-        <div style="display: flex; gap: 12px; margin-top: 32px;">
-            <button type="submit" class="btn-primary">Enviar para Aprovação</button>
+        <div style="display: flex; gap: 12px; margin-top: 32px; justify-content: flex-end;">
+            <button type="submit" name="action" value="save_draft" class="btn-primary" style="width: auto; background: var(--surface); color: var(--text-main); border: 1px solid var(--border);">Salvar Rascunho</button>
+            <button type="submit" name="action" value="submit_approval" class="btn-primary" style="width: auto;">Enviar para Aprovação</button>
         </div>
     </form>
 </div>

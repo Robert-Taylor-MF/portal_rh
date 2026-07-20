@@ -1,25 +1,25 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
 
 :root {
-    --primary: #2563eb;
-    --primary-dark: #1d4ed8;
-    --bg: #f9f9f8;
+    --primary: #F0783C;
+    --primary-dark: #D66228;
+    --bg: #F4F6F8;
     --surface: #ffffff;
-    --text-main: #37352f;
-    --text-muted: #787774;
-    --border: #e9e9e7;
+    --text-main: #0F2634;
+    --text-muted: #666666;
+    --border: #D1D5DB;
     --radius: 8px;
-    --shadow-md: rgba(15, 15, 15, 0.05) 0px 0px 0px 1px, rgba(15, 15, 15, 0.1) 0px 3px 6px, rgba(15, 15, 15, 0.2) 0px 9px 24px;
+    --shadow-md: rgba(15, 38, 52, 0.05) 0px 0px 0px 1px, rgba(15, 38, 52, 0.1) 0px 3px 6px, rgba(15, 38, 52, 0.2) 0px 9px 24px;
 }
 
 body.dark-mode {
-    --primary: #3b82f6;
-    --primary-dark: #60a5fa;
-    --bg: #111827;
-    --surface: #1f2937;
-    --text-main: #f9fafb;
-    --text-muted: #9ca3af;
-    --border: #374151;
+    --primary: #F0783C;
+    --primary-dark: #F2905C;
+    --bg: #0F2634;
+    --surface: #163447;
+    --text-main: #F4F6F8;
+    --text-muted: #A0AAB2;
+    --border: #2A475C;
     --shadow-sm: rgba(0, 0, 0, 0.3) 0px 0px 0px 1px, rgba(0, 0, 0, 0.4) 0px 2px 4px;
     --shadow-md: rgba(0, 0, 0, 0.3) 0px 0px 0px 1px, rgba(0, 0, 0, 0.4) 0px 3px 6px, rgba(0, 0, 0, 0.5) 0px 9px 24px;
 }

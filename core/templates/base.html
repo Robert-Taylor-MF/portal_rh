@@ -5,15 +5,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Portal RH{% endblock %}</title>
-    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=2">
 </head>
 <body>
     
     <div class="sidebar" id="appSidebar">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 40px; width: 100%;" class="sidebar-header">
             <div class="logo" style="margin-bottom: 0; width: 100%; display: flex; align-items: center;">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0; color: var(--primary);"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
-                <span class="hide-on-collapse" style="margin-left: 12px;">Portal RH</span>
+                <span style="font-weight: 700; font-size: 28px; color: var(--text-main); letter-spacing: -0.5px;"><span class="hide-on-collapse">Portal</span><span style="color: var(--primary);">RH</span></span>
             </div>
             <button onclick="toggleSidebar()" class="hide-on-collapse" style="background: none; border: none; cursor: pointer; color: var(--text-muted); display: flex; padding: 4px; border-radius: 4px;" title="Fixar/Recolher Menu">
                 <svg id="icon-pinned" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 24px; height: 24px;">

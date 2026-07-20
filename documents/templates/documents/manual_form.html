@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{% if manual %}Editar Manual{% else %}Novo Manual{% endif %} | Portal RH{% endblock %}
+
+{% block content %}
+<div style="max-width: 900px; margin: 0 auto; background: var(--surface); padding: 40px; border-radius: var(--radius); border: 1px solid var(--border);">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+        <h2 style="margin: 0;">{% if manual %}Editar Manual (v{{ manual.version }}){% else %}Novo Manual (Texto){% endif %}</h2>
+    </div>
+    
+    <form method="post" id="manualForm">
+        {% csrf_token %}
+        <div class="form-group">
+            <label>Título do Manual</label>
+            <input type="text" name="title" value="{{ manual.title|default:'' }}" required>
+        </div>
+        
+        <div class="form-group">
+            <label>Visibilidade</label>
+            <select name="visibility" required>
+                <option value="PRIVATE" {% if manual.visibility == 'PRIVATE' %}selected{% endif %}>Privado (Apenas minha área, chefia e gerência)</option>
+                <option value="PUBLIC" {% if manual.visibility == 'PUBLIC' %}selected{% endif %}>Público (Toda a empresa)</option>
+            </select>
+        </div>
+        
+        <div class="form-group">
+            <label>Conteúdo</label>
+            <textarea name="content" id="tinymce-editor">{{ manual.content|default:'' }}</textarea>
+        </div>
+        
+        <div style="display: flex; gap: 12px; margin-top: 32px; justify-content: flex-end;">
+            <button type="submit" name="action" value="save_draft" class="btn-primary" style="width: auto; background: var(--surface); color: var(--text-main); border: 1px solid var(--border);">Salvar Rascunho</button>
+            <button type="submit" name="action" value="submit_approval" class="btn-primary" style="width: auto;">Enviar para Aprovação</button>
+        </div>
+    </form>
+</div>
+
+<!-- TinyMCE Local -->
+<script src="{% static 'vendor/tinymce/tinymce.min.js' %}"></script>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        tinymce.init({
+            selector: '#tinymce-editor',
+            height: 600,
+            menubar: 'file edit view insert format tools table help',
+            plugins: [
+            'advlist', 'autolink', 'lists', 'link', 'image', 'charmap', 'preview',
+            'anchor', 'searchreplace', 'visualblocks', 'code', 'fullscreen',
+            'insertdatetime', 'media', 'table', 'help', 'wordcount', 'pagebreak'
+            ],
+            toolbar: 'undo redo | blocks | ' +
+            'bold italic backcolor | alignleft aligncenter ' +
+            'alignright alignjustify | bullist numlist outdent indent | ' +
+            'image | removeformat | pagebreak | fullscreen',
+            content_style: 'body { font-family: Inter,Helvetica,Arial,sans-serif; font-size:16px }',
+            language: 'pt_BR',
+            license_key: 'gpl',
+            branding: false,
+            promotion: false,
+            image_caption: true,
+            setup: function (editor) {
+                editor.on('change', function () {
+                    editor.save();
+                });
+            }
+        });
+    });
+</script>
+{% endblock %}

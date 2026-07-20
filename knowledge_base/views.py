@@ -166,33 +166,60 @@ def article_editor(request, pk=None):
 @login_required
 def workpanel(request):
     """Painel de Aprovações Pendentes e Meus Documentos"""
-    my_drafts = Article.objects.filter(author=request.user, is_deleted=False, status__in=[
+    from documents.models import Manual
+    from itertools import chain
+    
+    my_drafts_art = Article.objects.filter(author=request.user, is_deleted=False, status__in=[
         DocumentStatus.DRAFT, 
         DocumentStatus.REJECTED,
-    ]).order_by('-updated_at')
+    ])
+    my_drafts_man = Manual.objects.filter(author=request.user, is_deleted=False, status__in=[
+        DocumentStatus.DRAFT, 
+        DocumentStatus.REJECTED,
+    ])
+    my_drafts = sorted(chain(my_drafts_art, my_drafts_man), key=lambda x: x.updated_at, reverse=True)
     
-    my_pending = Article.objects.filter(author=request.user, is_deleted=False, status__in=[
+    my_pending_art = Article.objects.filter(author=request.user, is_deleted=False, status__in=[
         DocumentStatus.PENDING_CHIEF,
         DocumentStatus.PENDING_MANAGER,
         DocumentStatus.PENDING_DELETION_CHIEF,
         DocumentStatus.PENDING_DELETION_MANAGER
-    ]).order_by('-updated_at')
+    ])
+    my_pending_man = Manual.objects.filter(author=request.user, is_deleted=False, status__in=[
+        DocumentStatus.PENDING_CHIEF,
+        DocumentStatus.PENDING_MANAGER,
+        DocumentStatus.PENDING_DELETION_CHIEF,
+        DocumentStatus.PENDING_DELETION_MANAGER
+    ])
+    my_pending = sorted(chain(my_pending_art, my_pending_man), key=lambda x: x.updated_at, reverse=True)
     
-    pending_approvals = Article.objects.none()
+    pending_approvals_art = Article.objects.none()
+    pending_approvals_man = Manual.objects.none()
     
     if request.user.role == Role.CHIEF:
         # Chefia aprova documentos da SUA área
-        pending_approvals = Article.objects.filter(
+        pending_approvals_art = Article.objects.filter(
+            status__in=[DocumentStatus.PENDING_CHIEF, DocumentStatus.PENDING_DELETION_CHIEF], 
+            area=request.user.area,
+            is_deleted=False
+        )
+        pending_approvals_man = Manual.objects.filter(
             status__in=[DocumentStatus.PENDING_CHIEF, DocumentStatus.PENDING_DELETION_CHIEF], 
             area=request.user.area,
             is_deleted=False
         )
     elif request.user.role in [Role.MANAGER, Role.MASTER, Role.TI]:
         # Gerência (ou superiores) aprova tudo que chega no nível Manager
-        pending_approvals = Article.objects.filter(
+        pending_approvals_art = Article.objects.filter(
             status__in=[DocumentStatus.PENDING_MANAGER, DocumentStatus.PENDING_DELETION_MANAGER],
             is_deleted=False
         )
+        pending_approvals_man = Manual.objects.filter(
+            status__in=[DocumentStatus.PENDING_MANAGER, DocumentStatus.PENDING_DELETION_MANAGER],
+            is_deleted=False
+        )
+        
+    pending_approvals = sorted(chain(pending_approvals_art, pending_approvals_man), key=lambda x: x.updated_at, reverse=True)
         
     active_tab = request.GET.get('tab', 'rascunhos')
     

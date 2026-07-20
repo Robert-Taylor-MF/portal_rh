@@ -1,0 +1,218 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ manual.title }} | Portal RH{% endblock %}
+
+{% block content %}
+<div style="display: flex; gap: 32px; max-width: 1200px; margin: 0 auto; align-items: flex-start;">
+
+    <!-- Coluna do Sumário Automático -->
+    <div id="toc-container" style="display: none; width: 260px; position: sticky; top: 24px; align-self: flex-start; max-height: calc(100vh - 48px); overflow-y: auto; background: var(--surface); padding: 24px; border-radius: var(--radius); border: 1px solid var(--border); transition: all 0.3s ease;">
+        <h3 style="font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); margin-top: 0; margin-bottom: 16px;">Nesta Página</h3>
+        <ul id="toc-list" style="list-style: none; padding: 0; margin: 0; font-size: 14px;"></ul>
+    </div>
+
+    <!-- Coluna Principal (Conteúdo) -->
+    <div style="flex: 1; background: var(--surface); padding: 40px; border-radius: var(--radius); border: 1px solid var(--border);">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px;">
+            <div>
+                <div style="font-size: 12px; font-weight: 600; color: var(--primary); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px;">
+                    {{ manual.get_visibility_display }} • {{ manual.area.name }}
+                </div>
+                <h1 style="margin: 0; font-size: 28px; color: var(--text-main);">{{ manual.title }} <span style="color: var(--text-muted); font-size: 20px;">v{{ manual.version }}</span></h1>
+            </div>
+            
+            <div style="text-align: right; font-size: 13px; color: var(--text-muted);">
+                <div>Status: <strong>{{ manual.get_status_display }}</strong></div>
+                <div>Autor: {{ manual.author.get_full_name|default:manual.author.username }}</div>
+                <div>Atualizado: {{ manual.updated_at|date:"d/m/Y H:i" }}</div>
+            </div>
+        </div>
+        
+        <hr style="border: none; border-top: 1px solid var(--border); margin-bottom: 32px;">
+        
+        {% if manual.content %}
+            <div id="manual-content" style="font-size: 16px; line-height: 1.6; color: var(--text-main); white-space: normal;">
+                {{ manual.content|safe }}
+            </div>
+        {% elif manual.file %}
+            <div style="text-align: center; padding: 40px; background: rgba(14, 165, 233, 0.05); border: 1px dashed var(--primary); border-radius: 8px;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 48px; height: 48px; color: var(--primary); margin-bottom: 16px;"><path d="M14 2H6a2 2 0 0 0-2 2v16c0 1.1.9 2 2 2h12a2 2 0 0 0 2-2V8l-6-6z"></path><path d="M14 3v5h5M16 13H8M16 17H8M10 9H8"></path></svg>
+                <h3 style="margin-top: 0;">Arquivo Físico</h3>
+                <p style="color: var(--text-muted); margin-bottom: 24px;">Este manual possui um arquivo associado.</p>
+                <a href="{{ manual.file.url }}" target="_blank" class="btn-primary" style="text-decoration: none; display: inline-block; padding: 10px 24px; width: auto;">Baixar Arquivo</a>
+            </div>
+        {% endif %}
+        
+        {% if user == manual.author or user.role == 'MANAGER' or user.role == 'MASTER' or user.role == 'TI' %}
+        <div style="margin-top: 40px; text-align: right; display: flex; justify-content: flex-end; gap: 16px;">
+            {% if user == manual.author and manual.status == 'PUBLISHED' %}
+            <form method="post" action="{% url 'documents:request_deletion' manual.pk %}" style="margin: 0;" onsubmit="return confirm('Atenção: A exclusão de um manual publicado necessita de aprovação da Chefia. Tem certeza que deseja prosseguir?');">
+                {% csrf_token %}
+                <button type="submit" class="btn-primary" style="background: var(--surface); border: 1px solid #ef4444; color: #ef4444; padding: 10px 20px; width: auto;">
+                    Solicitar Exclusão
+                </button>
+            </form>
+            {% endif %}
+            
+            <a href="{% if manual.content %}{% url 'documents:manual_edit' manual.pk %}{% else %}{% url 'documents:manual_upload_edit' manual.pk %}{% endif %}" class="btn-primary" style="text-decoration: none; padding: 10px 20px; width: auto;">
+                {% if manual.status == 'PUBLISHED' %}Criar Nova Versão (Rascunho){% else %}Editar Manual{% endif %}
+            </a>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Coluna Lateral (Histórico Timeline) -->
+    {% if user == manual.author or user.role in 'CHIEF MANAGER MASTER TI' %}
+    <div id="history-panel" style="display: none; width: 320px; background: var(--surface); padding: 24px; border-radius: var(--radius); border: 1px solid var(--border); transition: all 0.3s ease;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+            <h3 style="margin: 0; font-size: 16px; color: var(--text-main);">Histórico de Versões</h3>
+            <button onclick="toggleHistory()" style="background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 12px; text-decoration: underline;">Ocultar</button>
+        </div>
+        
+        <div style="position: relative; padding-left: 20px; border-left: 2px solid var(--border);">
+            
+            <!-- Pseudo-evento de Pendência Atual -->
+            {% if manual.status == 'PENDING_CHIEF' or manual.status == 'PENDING_MANAGER' %}
+            <div style="position: relative; margin-bottom: 24px;">
+                <div style="position: absolute; left: -26px; top: 0; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--surface); background: #eab308; box-shadow: 0 0 0 3px rgba(234, 179, 8, 0.2);"></div>
+                <div style="font-size: 11px; color: #ca8a04; font-weight: 600; margin-bottom: 4px;">AGUARDANDO AÇÃO</div>
+                <div style="font-size: 13px; font-weight: 500; color: var(--text-main);">
+                    {{ manual.get_pending_approvers }}
+                </div>
+            </div>
+            {% endif %}
+
+            {% for event in manual.history.all reversed %}
+            <div style="position: relative; margin-bottom: 24px;">
+                <!-- Bolinha da Timeline -->
+                <div style="position: absolute; left: -26px; top: 0; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--surface);
+                    {% if event.action_type == 'CREATED' or event.action_type == 'EDITED' or event.action_type == 'RESTORED' %}background: var(--text-muted);
+                    {% elif event.action_type == 'SUBMITTED' or event.action_type == 'DELETION_REQUESTED' %}background: #eab308;
+                    {% elif event.action_type == 'REJECTED' or event.action_type == 'DELETED' %}background: #ef4444;
+                    {% else %}background: #10b981;{% endif %}
+                "></div>
+                
+                <div style="font-size: 11px; color: var(--text-muted); margin-bottom: 4px;">
+                    {{ event.created_at|date:"d M Y, H:i" }}
+                </div>
+                
+                <div style="font-size: 13px; font-weight: 500; color: var(--text-main); margin-bottom: 4px;">
+                    {% if event.action_type == 'CREATED' %}Criado por {{ event.actor.first_name|default:event.actor.username }}
+                    {% elif event.action_type == 'EDITED' %}Editado por {{ event.actor.first_name|default:event.actor.username }}
+                    {% elif event.action_type == 'SUBMITTED' %}Enviado p/ Aprovação
+                    {% elif event.action_type == 'REJECTED' %}<span style="color: #ef4444;">Rejeitado</span> por {{ event.actor.first_name|default:event.actor.username }}
+                    {% elif event.action_type == 'APPROVED_CHIEF' %}<span style="color: #10b981;">Aprovado (Chefia)</span>
+                    {% elif event.action_type == 'APPROVED_MANAGER' %}<span style="color: #10b981;">Publicado!</span>
+                    {% elif event.action_type == 'DELETION_REQUESTED' %}<span style="color: #eab308;">Exclusão Solicitada</span>
+                    {% elif event.action_type == 'DELETED' %}<span style="color: #ef4444;">Movido para Lixeira</span>
+                    {% elif event.action_type == 'RESTORED' %}<span style="color: var(--text-main);">Restaurado</span>
+                    {% endif %}
+                </div>
+                
+                {% if event.comment %}
+                <div style="font-size: 12px; color: var(--text-main); background: var(--bg); padding: 8px; border-radius: 4px; border: 1px solid var(--border); margin-top: 8px;">
+                    {{ event.comment }}
+                </div>
+                {% endif %}
+            </div>
+            {% empty %}
+            {% if not manual.status == 'PENDING_CHIEF' and not manual.status == 'PENDING_MANAGER' %}
+            <div style="font-size: 13px; color: var(--text-muted);">Nenhum histórico registrado.</div>
+            {% endif %}
+            {% endfor %}
+        </div>
+    </div>
+    
+    <!-- Botão flutuante para re-exibir histórico (fica oculto inicialmente) -->
+    <button id="show-history-btn" onclick="toggleHistory()" style="display: block; position: fixed; right: 40px; top: 100px; background: var(--surface); border: 1px solid var(--border); padding: 10px 16px; border-radius: 20px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); font-size: 13px; font-weight: 500; color: var(--text-main); cursor: pointer; z-index: 100;">
+        <svg style="width: 16px; height: 16px; margin-right: 6px; vertical-align: middle; color: var(--primary);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+        Exibir Histórico
+    </button>
+    {% endif %}
+</div>
+
+<script>
+    function toggleHistory() {
+        const panel = document.getElementById('history-panel');
+        const btn = document.getElementById('show-history-btn');
+        if (panel.style.display !== 'none') {
+            panel.style.display = 'none';
+            btn.style.display = 'block';
+        } else {
+            panel.style.display = 'block';
+            btn.style.display = 'none';
+        }
+    }
+</script>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const content = document.getElementById('manual-content');
+        if (content) {
+            const headings = content.querySelectorAll('h1, h2, h3, h4');
+            const tocList = document.getElementById('toc-list');
+            const tocContainer = document.getElementById('toc-container');
+            
+            if (headings.length > 0) {
+                // Remove hidden e exibe o container do sumário
+                tocContainer.style.display = 'block';
+                
+                let currentH1 = null;
+                
+                headings.forEach((heading, index) => {
+                    // Garante que o header tenha um ID para o link âncora funcionar
+                    if (!heading.id) {
+                        // Limpa o texto para criar um ID amigável ou usa index
+                        let idText = heading.textContent.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-');
+                        if(!idText) idText = 'secao';
+                        heading.id = idText + '-' + index;
+                    }
+                    
+                    const li = document.createElement('li');
+                    li.style.marginBottom = '8px';
+                    li.style.position = 'relative';
+                    
+                    // Indentação baseada no nível da tag (H1, H2, etc)
+                    const level = parseInt(heading.tagName.substring(1));
+                    
+                    // Se for H1, adiciona um pouco mais de destaque
+                    if (level === 1) {
+                        li.style.marginTop = '16px';
+                        li.style.fontWeight = '600';
+                    } else {
+                        li.style.paddingLeft = ((level - 1) * 12) + 'px';
+                        li.style.borderLeft = '1px solid var(--border)';
+                        li.style.marginLeft = '4px';
+                        li.style.paddingLeft = ((level - 1) * 12 + 8) + 'px';
+                    }
+                    
+                    const a = document.createElement('a');
+                    a.href = '#' + heading.id;
+                    a.textContent = heading.textContent;
+                    a.style.color = level === 1 ? 'var(--text-main)' : 'var(--text-muted)';
+                    a.style.textDecoration = 'none';
+                    a.style.display = 'block';
+                    a.style.lineHeight = '1.4';
+                    a.style.transition = 'color 0.2s';
+                    
+                    a.onmouseover = () => { a.style.color = 'var(--primary)'; };
+                    a.onmouseout = () => { a.style.color = level === 1 ? 'var(--text-main)' : 'var(--text-muted)'; };
+                    
+                    li.appendChild(a);
+                    tocList.appendChild(li);
+                });
+            }
+        }
+    });
+</script>
+
+
+
+<style>
+    /* Estilos básicos para o conteúdo do Editor.js */
+    #manual-content h1, #manual-content h2, #manual-content h3 { margin-top: 1.5em; margin-bottom: 0.5em; }
+    #manual-content p { margin-bottom: 1em; }
+    #manual-content ul, #manual-content ol { margin-bottom: 1em; padding-left: 2em; }
+    #manual-content .ce-block { margin-bottom: 1em; }
+</style>
+{% endblock %}
